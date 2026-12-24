@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GEODE AUTOCLAVE</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
+
 <body>
   <div id="game-root">
     <canvas id="game-canvas" aria-label="GEODE AUTOCLAVE game canvas"></canvas>
@@ -47,8 +49,10 @@
         <div class="keycap-row">
           <kbd class="keycap keycap-wide" data-key="ShiftLeft">SHIFT</kbd>
           <span class="key-desc">Sprint</span>
+          <kbd class="keycap keycap-wide" data-key="Tab">TAB</kbd>
+          <span class="key-desc">Next Valve</span>
           <kbd class="keycap" data-key="KeyE">E</kbd>
-          <span class="key-desc">Valve</span>
+          <span class="key-desc">Vent</span>
         </div>
         <div class="keycap-row">
           <kbd class="keycap" data-key="KeyF">F</kbd>
@@ -69,8 +73,10 @@
         <p class="subtitle">The crystals are singing under pressure.</p>
         <button id="start-btn" class="btn-primary" type="button">ENTER CHAMBER</button>
         <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: center;">
-          <button id="select-lvl1-btn" class="btn-primary" style="padding: 8px 16px; font-size: 11px;" type="button">LVL 01</button>
-          <button id="select-lvl2-btn" class="btn-primary" style="padding: 8px 16px; font-size: 11px; opacity: 0.45;" type="button" disabled>LVL 02 🔒</button>
+          <button id="select-lvl1-btn" class="btn-primary" style="padding: 8px 16px; font-size: 11px;" type="button">LVL
+            01</button>
+          <button id="select-lvl2-btn" class="btn-primary" style="padding: 8px 16px; font-size: 11px; opacity: 0.45;"
+            type="button" disabled>LVL 02 🔒</button>
         </div>
       </div>
     </div>
@@ -82,7 +88,8 @@
         <h2 class="pause-title" style="margin-bottom: 14px;">STERILIZATION PROTOCOL</h2>
         <p class="subtitle" style="margin-bottom: 12px; line-height: 1.55;">
           1. Move with <strong>WASD / Arrows</strong> (hold <strong>Shift</strong> to sprint).<br />
-          2. Operate steam valves <strong>V-01 / V-02</strong> by holding <strong>E / Space</strong> nearby or <strong>Left Click</strong> directly on them.<br />
+          2. Operate steam valves <strong>V-01 / V-02</strong> by holding <strong>E / Space</strong> nearby or
+          <strong>Left Click</strong> directly on them.<br />
           3. Steam must <strong>bounce off angled bumper walls</strong> before it can sterilize the sealed trays.<br />
           4. Keep pressure out of <strong>CRITICAL</strong> to prevent containment breach.
         </p>
@@ -127,4 +134,5 @@
 
   <script type="module" src="js/main.js"></script>
 </body>
+
 </html>

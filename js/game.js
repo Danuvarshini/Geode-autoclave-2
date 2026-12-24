@@ -198,6 +198,12 @@ export class Game {
       this.player.flashlightOn = !this.player.flashlightOn;
     } else if (e.code === "KeyM") {
       this.audio.toggleMute();
+    } else if ((e.code === "Tab" || e.code === "KeyQ") && this.state === "playing") {
+      e.preventDefault();
+      this.autoclave.selectNextValve();
+    } else if (this.state === "playing" && e.code.startsWith("Digit")) {
+      const idx = parseInt(e.code.replace("Digit", ""), 10) - 1;
+      if (!Number.isNaN(idx)) this.autoclave.selectValve(idx);
     }
   }
 

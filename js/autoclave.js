@@ -10,6 +10,7 @@ export class AutoclaveSystem {
     this.systemReady = false;
     this.cyclesCompleted = 0;
     this.activeTarget = null;
+    this.selectedValveIndex = 0;
     this.lastSealFlash = 0;
     this.surgeTimer = 0;
     this.surgeActive = false;
@@ -86,6 +87,17 @@ export class AutoclaveSystem {
     };
   }
 
+  selectNextValve() {
+    if (!this.valves.length) return;
+    this.selectedValveIndex = (this.selectedValveIndex + 1) % this.valves.length;
+  }
+
+  selectValve(index) {
+    if (index >= 0 && index < this.valves.length) {
+      this.selectedValveIndex = index;
+    }
+  }
+
   update(dt, player, input, elapsed) {
     if (this.lastSealFlash > 0) {
       this.lastSealFlash = Math.max(0, this.lastSealFlash - dt);
@@ -139,16 +151,18 @@ export class AutoclaveSystem {
       }
     }
 
-    // 3. Operate steam valves (keyboard E/Space when near OR mouse hover + hold click)
-    for (const v of this.valves) {
+    // 3. Operate steam valves (keyboard TAB/Q/1-4 select + E/Space vent, OR mouse hover + hold click)
+    for (let i = 0; i < this.valves.length; i++) {
+      const v = this.valves[i];
       const node = this.nodes[v.nodeIndex];
       const distPlayer = Math.hypot(player.x - v.x, player.y - v.y);
       const distMouse = Math.hypot(input.mouse.x - v.x, input.mouse.y - v.y);
 
       v.inRange = distPlayer <= v.interactRange;
       v.hovered = distMouse <= v.radius + 16;
+      v.selected = i === this.selectedValveIndex;
 
-      const wantTurn = (v.inRange && useKey) || (v.hovered && mouseDown);
+      const wantTurn = ((v.selected || v.inRange) && useKey) || (v.hovered && mouseDown);
       v.turning = wantTurn && node.pressure > 0.01;
 
       if (v.turning) {
@@ -530,12 +544,26 @@ export class AutoclaveSystem {
 
       // Base mounting plate
       ctx.fillStyle = "#1a1824";
-      ctx.strokeStyle = active ? "#e2d9f3" : "#443d56";
-      ctx.lineWidth = active ? 2.5 : 1.5;
+      ctx.strokeStyle = active || v.selected ? "#e2d9f3" : "#443d56";
+      ctx.lineWidth = active || v.selected ? 2.5 : 1.5;
       ctx.beginPath();
       ctx.arc(0, 0, v.radius + 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Dashed selector ring for the keyboard-targeted valve
+      if (v.selected) {
+        ctx.save();
+        ctx.rotate(-elapsed * 0.8);
+        ctx.strokeStyle = "rgba(110, 231, 183, 0.78)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, v.radius + 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
 
       // Local pressure arc
       ctx.strokeStyle = ringColor;
