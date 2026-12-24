@@ -16,13 +16,16 @@ export class Game {
     this.steam = new SteamSystem();
     this.trays = new TraySystem();
 
-    this.state = "menu"; // "menu" | "playing" | "paused"
+    this.state = "menu"; // "menu" | "tutorial" | "playing" | "paused" | "win" | "gameover"
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
 
     this.lastTime = 0;
     this.elapsed = 0;
+    this.runTime = 0;
+    this.criticalTimer = 0;
+    this.criticalLimit = 8.0; // seconds at critical before breach
     this.rafId = null;
 
     this.player = {
@@ -81,11 +84,48 @@ export class Game {
     this.pressure = 1.2;
   }
 
+  openTutorial() {
+    this.state = "tutorial";
+    this.ui.menuScreen.classList.add("hidden");
+    this.ui.tutorialScreen.classList.remove("hidden");
+  }
+
   start() {
     this.state = "playing";
     this.ui.menuScreen.classList.add("hidden");
+    this.ui.tutorialScreen.classList.add("hidden");
     this.ui.pauseScreen.classList.add("hidden");
+    this.ui.winScreen.classList.add("hidden");
+    this.ui.gameoverScreen.classList.add("hidden");
     this.ui.hud.classList.remove("hidden");
+  }
+
+  restart() {
+    this.runTime = 0;
+    this.criticalTimer = 0;
+    this.resetPlayer();
+    this.autoclave.build(this.width, this.height);
+    this.steam.projectiles = [];
+    this.steam.sparks = [];
+    this.steam.emitTimer = 0;
+    this.trays.build(this.width, this.height);
+    this.start();
+  }
+
+  triggerWin() {
+    this.state = "win";
+    if (this.ui.winStats) {
+      this.ui.winStats.textContent = `All 3 trays sterilized in ${this.runTime.toFixed(1)}s · Final Pressure: ${this.pressure.toFixed(2)} BAR`;
+    }
+    this.ui.winScreen.classList.remove("hidden");
+  }
+
+  triggerGameOver() {
+    this.state = "gameover";
+    if (this.ui.gameoverStats) {
+      this.ui.gameoverStats.textContent = `Containment failed after ${this.runTime.toFixed(1)}s · Trays Sterilized: ${this.trays.completedCount}/${this.trays.trays.length}`;
+    }
+    this.ui.gameoverScreen.classList.remove("hidden");
   }
 
   togglePause() {
@@ -124,10 +164,26 @@ export class Game {
     this.environment.update(dt);
 
     if (this.state === "playing") {
+      this.runTime += dt;
       this.autoclave.update(dt, this.player, this.input, this.elapsed);
       this.steam.update(dt, this.width, this.height, this.autoclave);
       this.trays.update(dt, this.steam);
       this.pressure = this.autoclave.pressure;
+
+      // Check win condition: all sealed trays sterilized
+      if (this.trays.trays.length > 0 && this.trays.completedCount === this.trays.trays.length) {
+        this.triggerWin();
+      }
+
+      // Check game-over condition: pressure stays critical too long
+      if (this.autoclave.getPressureStatus() === "CRITICAL") {
+        this.criticalTimer += dt;
+        if (this.criticalTimer >= this.criticalLimit) {
+          this.triggerGameOver();
+        }
+      } else {
+        this.criticalTimer = Math.max(0, this.criticalTimer - dt * 0.8);
+      }
     } else {
       this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18;
     }

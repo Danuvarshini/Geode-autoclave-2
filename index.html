@@ -50,12 +50,49 @@
       </div>
     </div>
 
+    <!-- Tutorial Overlay (Level 1) -->
+    <div id="tutorial-screen" class="screen hidden">
+      <div class="title-block" style="max-width: 520px; text-align: left;">
+        <p class="eyebrow">LEVEL 01 · BRIEFING</p>
+        <h2 class="pause-title" style="margin-bottom: 14px;">STERILIZATION PROTOCOL</h2>
+        <p class="subtitle" style="margin-bottom: 12px; line-height: 1.55;">
+          1. Move with <strong>WASD / Arrows</strong> (hold <strong>Shift</strong> to sprint).<br />
+          2. Operate steam valves <strong>V-01 / V-02</strong> by holding <strong>E / Space</strong> nearby or <strong>Left Click</strong> directly on them.<br />
+          3. Steam must <strong>bounce off angled bumper walls</strong> before it can sterilize the sealed trays.<br />
+          4. Keep pressure out of <strong>CRITICAL</strong> to prevent containment breach.
+        </p>
+        <div style="text-align: center; margin-top: 22px;">
+          <button id="tutorial-start-btn" class="btn-primary" type="button">BEGIN LEVEL 01</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Overlay -->
     <div id="pause-screen" class="screen hidden">
       <div class="title-block">
         <p class="eyebrow">PRESSURE HOLD</p>
         <h2 class="pause-title">PAUSED</h2>
         <button id="resume-btn" class="btn-primary" type="button">RESUME</button>
+      </div>
+    </div>
+
+    <!-- Win Overlay -->
+    <div id="win-screen" class="screen hidden">
+      <div class="title-block">
+        <p class="eyebrow" style="color: #6ee7b7;">LEVEL 01 COMPLETE</p>
+        <h2 class="pause-title" style="color: #6ee7b7;">CHAMBER STERILIZED</h2>
+        <p id="win-stats" class="subtitle">All 3 trays sterilized before breach.</p>
+        <button id="win-restart-btn" class="btn-primary" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Game-Over Overlay -->
+    <div id="gameover-screen" class="screen hidden">
+      <div class="title-block" style="border-color: rgba(248, 113, 113, 0.45);">
+        <p class="eyebrow" style="color: #f87171;">CONTAINMENT BREACH</p>
+        <h2 class="pause-title" style="color: #f87171;">OVERPRESSURE</h2>
+        <p id="gameover-stats" class="subtitle">Pressure remained critical too long.</p>
+        <button id="gameover-restart-btn" class="btn-primary" type="button">RESTART LEVEL</button>
       </div>
     </div>
   </div>

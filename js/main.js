@@ -4,7 +4,12 @@ const canvas = document.getElementById("game-canvas");
 
 const ui = {
   menuScreen: document.getElementById("menu-screen"),
+  tutorialScreen: document.getElementById("tutorial-screen"),
   pauseScreen: document.getElementById("pause-screen"),
+  winScreen: document.getElementById("win-screen"),
+  gameoverScreen: document.getElementById("gameover-screen"),
+  winStats: document.getElementById("win-stats"),
+  gameoverStats: document.getElementById("gameover-stats"),
   hud: document.getElementById("hud"),
   level: document.getElementById("hud-level"),
   objective: document.getElementById("hud-objective"),
@@ -12,11 +17,17 @@ const ui = {
   pressure: document.getElementById("hud-pressure"),
   traysList: document.getElementById("hud-trays"),
   startBtn: document.getElementById("start-btn"),
+  tutorialStartBtn: document.getElementById("tutorial-start-btn"),
   resumeBtn: document.getElementById("resume-btn"),
+  winRestartBtn: document.getElementById("win-restart-btn"),
+  gameoverRestartBtn: document.getElementById("gameover-restart-btn"),
 };
 
 const game = new Game(canvas, ui);
 game.init();
 
-ui.startBtn.addEventListener("click", () => game.start());
+ui.startBtn.addEventListener("click", () => game.openTutorial());
+ui.tutorialStartBtn.addEventListener("click", () => game.start());
 ui.resumeBtn.addEventListener("click", () => game.togglePause());
+ui.winRestartBtn.addEventListener("click", () => game.restart());
+ui.gameoverRestartBtn.addEventListener("click", () => game.restart());
