@@ -4,6 +4,7 @@ import { Environment } from "./environment.js";
 import { AutoclaveSystem } from "./autoclave.js";
 import { SteamSystem } from "./steam.js";
 import { TraySystem } from "./trays.js";
+import { CrystalHazardSystem } from "./hazards.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -15,6 +16,7 @@ export class Game {
     this.autoclave = new AutoclaveSystem();
     this.steam = new SteamSystem();
     this.trays = new TraySystem();
+    this.hazards = new CrystalHazardSystem();
 
     this.state = "menu"; // "menu" | "tutorial" | "playing" | "paused" | "win" | "gameover"
     this.level = 1;
@@ -75,6 +77,7 @@ export class Game {
     this.autoclave.build(this.width, this.height, this.level);
     this.steam.build(this.width, this.height, this.level);
     this.trays.build(this.width, this.height, this.level);
+    this.hazards.build(this.width, this.height, this.level);
   }
 
   resetPlayer() {
@@ -116,6 +119,7 @@ export class Game {
     this.steam.sparks = [];
     this.steam.emitTimer = 0;
     this.trays.build(this.width, this.height, this.level);
+    this.hazards.build(this.width, this.height, this.level);
     this.start();
   }
 
@@ -181,6 +185,7 @@ export class Game {
       this.autoclave.update(dt, this.player, this.input, this.elapsed);
       this.steam.update(dt, this.width, this.height, this.autoclave);
       this.trays.update(dt, this.steam);
+      this.hazards.update(dt, this.elapsed, this.player, this.autoclave);
       this.pressure = this.autoclave.pressure;
 
       // Check win condition: all sealed trays sterilized
@@ -308,6 +313,9 @@ export class Game {
 
     // Faceted glowing purple quartz crystals & interior pillars
     this.environment.renderCrystals(ctx, this.elapsed);
+
+    // Resonant crystal hazard shards & danger zones
+    this.hazards.render(ctx, this.elapsed);
 
     // Angled bumper deflector walls
     this.steam.renderBumpers(ctx);
