@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
 import { Environment } from "./environment.js";
+import { AutoclaveSystem } from "./autoclave.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -9,6 +10,7 @@ export class Game {
     this.ui = ui;
     this.input = new InputManager(canvas);
     this.environment = new Environment();
+    this.autoclave = new AutoclaveSystem();
 
     this.state = "menu"; // "menu" | "playing" | "paused"
     this.width = 0;
@@ -62,6 +64,7 @@ export class Game {
     this.canvas.style.height = `${this.height}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.environment.build(this.width, this.height);
+    this.autoclave.build(this.width, this.height);
   }
 
   resetPlayer() {
@@ -114,10 +117,22 @@ export class Game {
     this.elapsed += dt;
     this.environment.update(dt);
 
-    // Gentle ambient pressure oscillation
-    this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18 + Math.sin(this.elapsed * 2.1) * 0.04;
+    if (this.state === "playing") {
+      this.autoclave.update(dt, this.player, this.input, this.elapsed);
+      this.pressure = this.autoclave.pressure;
+    } else {
+      this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18;
+    }
+
     if (this.ui.pressure) {
-      this.ui.pressure.textContent = `${this.pressure.toFixed(2)} BAR`;
+      const status = this.autoclave.getPressureStatus();
+      this.ui.pressure.textContent = `${this.pressure.toFixed(2)} BAR (${status})`;
+      this.ui.pressure.style.color =
+        status === "CRITICAL"
+          ? "#f59e0b"
+          : status === "HIGH"
+          ? "#d9822b"
+          : "#d8d5cc";
     }
 
     if (this.state !== "playing") return;
@@ -160,11 +175,20 @@ export class Game {
     // Geode cave floor, rocky walls, and crystal glow halos
     this.environment.renderFloor(ctx, this.elapsed);
 
+    // Pipes connecting steam valves to central autoclave core
+    this.autoclave.renderPipes(ctx);
+
     // Central Geode Autoclave core (ambient focal point)
     this.renderAutoclaveCore(ctx, this.width * 0.5, this.height * 0.46);
 
+    // Interactive steam valves & prompts
+    this.autoclave.renderValves(ctx, this.elapsed);
+
     // Faceted glowing purple quartz crystals & interior pillars
     this.environment.renderCrystals(ctx, this.elapsed);
+
+    // Steam particles
+    this.autoclave.renderSteam(ctx);
 
     // Player marker
     this.renderPlayer(ctx);
