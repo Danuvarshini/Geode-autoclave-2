@@ -3,6 +3,7 @@ import { InputManager } from "./input.js";
 import { Environment } from "./environment.js";
 import { AutoclaveSystem } from "./autoclave.js";
 import { SteamSystem } from "./steam.js";
+import { TraySystem } from "./trays.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -13,6 +14,7 @@ export class Game {
     this.environment = new Environment();
     this.autoclave = new AutoclaveSystem();
     this.steam = new SteamSystem();
+    this.trays = new TraySystem();
 
     this.state = "menu"; // "menu" | "playing" | "paused"
     this.width = 0;
@@ -68,6 +70,7 @@ export class Game {
     this.environment.build(this.width, this.height);
     this.autoclave.build(this.width, this.height);
     this.steam.build(this.width, this.height);
+    this.trays.build(this.width, this.height);
   }
 
   resetPlayer() {
@@ -123,9 +126,19 @@ export class Game {
     if (this.state === "playing") {
       this.autoclave.update(dt, this.player, this.input, this.elapsed);
       this.steam.update(dt, this.width, this.height, this.autoclave);
+      this.trays.update(dt, this.steam);
       this.pressure = this.autoclave.pressure;
     } else {
       this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18;
+    }
+
+    if (this.ui.chamber) {
+      const done = this.trays.completedCount;
+      const total = this.trays.trays.length;
+      this.ui.chamber.textContent =
+        done === total
+          ? `01 — STERILE (${done}/${total})`
+          : `01 — SEALED (${done}/${total})`;
     }
 
     if (this.ui.pressure) {
@@ -193,6 +206,9 @@ export class Game {
 
     // Angled bumper deflector walls
     this.steam.renderBumpers(ctx);
+
+    // Sealed trays awaiting steam sterilization
+    this.trays.render(ctx, this.elapsed);
 
     // Steam particles & bouncing steam projectiles
     this.autoclave.renderSteam(ctx);

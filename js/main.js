@@ -6,6 +6,7 @@ const ui = {
   menuScreen: document.getElementById("menu-screen"),
   pauseScreen: document.getElementById("pause-screen"),
   hud: document.getElementById("hud"),
+  chamber: document.getElementById("hud-chamber"),
   pressure: document.getElementById("hud-pressure"),
   startBtn: document.getElementById("start-btn"),
   resumeBtn: document.getElementById("resume-btn"),
