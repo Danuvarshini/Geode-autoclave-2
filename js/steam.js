@@ -119,40 +119,47 @@ export class SteamSystem {
 
       // Record trail
       p.trail.push({ x: p.x, y: p.y });
-      if (p.trail.length > 10) p.trail.shift();
+      if (p.trail.length > 12) p.trail.shift();
 
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      // Sub-stepped integration to prevent tunneling through angled bumper walls
+      const speed = Math.hypot(p.vx, p.vy);
+      const subSteps = Math.max(1, Math.min(4, Math.ceil((speed * dt) / (p.radius * 0.8))));
+      const subDt = dt / subSteps;
 
-      // Rebound against angled bumper walls
-      for (const b of this.bumpers) {
-        if (this._resolveBumperBounce(p, b)) {
-          b.flash = 1;
-          p.bounces += 1;
-          p.hasBounced = true;
-          this._spawnSparks(p.x, p.y, p.isHot ? "245, 180, 90" : "205, 175, 255");
-          break;
-        }
-      }
+      for (let s = 0; s < subSteps; s++) {
+        p.x += p.vx * subDt;
+        p.y += p.vy * subDt;
 
-      // Accurate circle-to-circle collision against both quartz autoclave nodes
-      for (const node of autoclave.nodes) {
-        const dx = p.x - node.x;
-        const dy = p.y - node.y;
-        const dist = Math.hypot(dx, dy);
-        const minDist = p.radius + node.radius + 4;
-        if (dist < minDist && dist > 0.0001) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          const dot = p.vx * nx + p.vy * ny;
-          if (dot < 0) {
-            p.vx -= 2 * dot * nx;
-            p.vy -= 2 * dot * ny;
+        // Rebound against angled bumper walls
+        for (const b of this.bumpers) {
+          if (this._resolveBumperBounce(p, b)) {
+            b.flash = 1;
+            p.bounces += 1;
+            p.hasBounced = true;
+            this._spawnSparks(p.x, p.y, p.isHot ? "245, 180, 90" : "205, 175, 255");
+            break;
           }
-          p.x = node.x + nx * (minDist + 0.5);
-          p.y = node.y + ny * (minDist + 0.5);
-          p.bounces += 1;
-          this._spawnSparks(p.x, p.y, "154, 107, 255");
+        }
+
+        // Accurate circle-to-circle collision against both/all quartz autoclave nodes
+        for (const node of autoclave.nodes) {
+          const dx = p.x - node.x;
+          const dy = p.y - node.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = p.radius + node.radius + 4;
+          if (dist < minDist && dist > 0.0001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const dot = p.vx * nx + p.vy * ny;
+            if (dot < 0) {
+              p.vx -= 2 * dot * nx;
+              p.vy -= 2 * dot * ny;
+            }
+            p.x = node.x + nx * (minDist + 0.5);
+            p.y = node.y + ny * (minDist + 0.5);
+            p.bounces += 1;
+            this._spawnSparks(p.x, p.y, "154, 107, 255");
+          }
         }
       }
 
@@ -214,12 +221,16 @@ export class SteamSystem {
       if (dot < 0) {
         p.vx -= 2 * dot * nx;
         p.vy -= 2 * dot * ny;
-        // Slight speed boost on rebound for crisp feel
-        p.vx *= 1.03;
-        p.vy *= 1.03;
-        // Push out of bumper
-        p.x = closestX + nx * (hitDist + 0.5);
-        p.y = closestY + ny * (hitDist + 0.5);
+
+        // Clamp rebound speed within a realistic range with slight bumper impulse
+        const spd = Math.hypot(p.vx, p.vy) || 1;
+        const targetSpd = Math.max(190, Math.min(420, spd * 1.04));
+        p.vx = (p.vx / spd) * targetSpd;
+        p.vy = (p.vy / spd) * targetSpd;
+
+        // Push cleanly outside bumper thickness to prevent double-hits
+        p.x = closestX + nx * (hitDist + 0.8);
+        p.y = closestY + ny * (hitDist + 0.8);
         return true;
       }
     }
@@ -305,13 +316,18 @@ export class SteamSystem {
       ctx.arc(p.x, p.y, p.radius * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bright pressurized core
+      // Bright pressurized core elongated along velocity vector
+      const ang = Math.atan2(p.vy, p.vx);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(ang);
       ctx.fillStyle = p.isHot
         ? `rgba(255, 220, 160, ${alpha})`
         : `rgba(245, 248, 255, ${alpha})`;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, p.radius * 1.35, p.radius * 0.9, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     // Rebound sparks
