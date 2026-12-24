@@ -95,15 +95,16 @@ export class AutoclaveSystem {
     const mouseDown = input.mouse.down;
     this.activeTarget = null;
 
-    // 1. Dynamic automatic pressure changes (base buildup + periodic surges)
+    // 1. Dynamic automatic pressure changes (harder surges in Level 2)
     this.surgeTimer += dt;
-    const surgeWave = Math.sin(this.surgeTimer * 0.55);
-    this.surgeActive = surgeWave > 0.65;
-    const baseRate = 0.045 + this.cyclesCompleted * 0.011;
+    const isL2 = this.level === 2;
+    const surgeWave = Math.sin(this.surgeTimer * (isL2 ? 0.78 : 0.55));
+    this.surgeActive = surgeWave > (isL2 ? 0.52 : 0.65);
+    const baseRate = (isL2 ? 0.068 : 0.045) + this.cyclesCompleted * 0.011;
     const autoDelta =
       baseRate +
-      Math.sin(elapsed * 0.8) * 0.025 +
-      (this.surgeActive ? 0.065 : 0);
+      Math.sin(elapsed * (isL2 ? 1.05 : 0.8)) * (isL2 ? 0.032 : 0.025) +
+      (this.surgeActive ? (isL2 ? 0.092 : 0.065) : 0);
 
     for (let i = 0; i < this.nodes.length; i++) {
       const node = this.nodes[i];
@@ -151,7 +152,8 @@ export class AutoclaveSystem {
       v.turning = wantTurn && node.pressure > 0.01;
 
       if (v.turning) {
-        node.pressure = Math.max(0, node.pressure - 0.52 * dt);
+        const ventRate = this.level === 2 ? 0.44 : 0.52;
+        node.pressure = Math.max(0, node.pressure - ventRate * dt);
         v.angle += 5.0 * dt;
         this._spawnSteam(v.x, v.y, 2);
       }

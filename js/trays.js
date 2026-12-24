@@ -70,7 +70,8 @@ export class TraySystem {
           // Prevent direct steam-to-tray contact: projectile must rebound off a bumper first
           const allowed = p.hasBounced;
           if (allowed && !tray.sterilized) {
-            const gain = p.isHot ? 0.16 : 0.1;
+            const isL2 = this.trays.length >= 5;
+            const gain = p.isHot ? (isL2 ? 0.13 : 0.16) : (isL2 ? 0.075 : 0.1);
             tray.progress = Math.min(1, tray.progress + gain);
             tray.flash = 1;
             if (tray.progress >= 1) {
