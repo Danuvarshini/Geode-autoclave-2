@@ -7,6 +7,7 @@ const ui = {
   tutorialScreen: document.getElementById("tutorial-screen"),
   pauseScreen: document.getElementById("pause-screen"),
   winScreen: document.getElementById("win-screen"),
+  winEyebrow: document.getElementById("win-eyebrow"),
   gameoverScreen: document.getElementById("gameover-screen"),
   winStats: document.getElementById("win-stats"),
   gameoverStats: document.getElementById("gameover-stats"),
@@ -19,6 +20,7 @@ const ui = {
   startBtn: document.getElementById("start-btn"),
   tutorialStartBtn: document.getElementById("tutorial-start-btn"),
   resumeBtn: document.getElementById("resume-btn"),
+  nextLevelBtn: document.getElementById("next-level-btn"),
   winRestartBtn: document.getElementById("win-restart-btn"),
   gameoverRestartBtn: document.getElementById("gameover-restart-btn"),
 };
@@ -29,5 +31,6 @@ game.init();
 ui.startBtn.addEventListener("click", () => game.openTutorial());
 ui.tutorialStartBtn.addEventListener("click", () => game.start());
 ui.resumeBtn.addEventListener("click", () => game.togglePause());
+ui.nextLevelBtn.addEventListener("click", () => game.loadLevel(2));
 ui.winRestartBtn.addEventListener("click", () => game.restart());
 ui.gameoverRestartBtn.addEventListener("click", () => game.restart());

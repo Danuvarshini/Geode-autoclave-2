@@ -15,40 +15,55 @@ export class AutoclaveSystem {
     this.surgeActive = false;
   }
 
-  build(width, height) {
+  build(width, height, level = 1) {
+    this.level = level;
     const cx = width * 0.5;
     const cy = height * 0.46;
-    const spreadX = Math.min(width * 0.21, 210);
 
-    // Two connected quartz autoclave nodes
-    this.nodes = [
-      {
-        id: "NODE-A",
-        x: cx - spreadX,
-        y: cy,
-        radius: 40,
-        pressure: 0.48, // 0..1 normalized
-        hovered: false,
-        inRange: false,
-      },
-      {
-        id: "NODE-B",
-        x: cx + spreadX,
-        y: cy,
-        radius: 40,
-        pressure: 0.62, // 0..1 normalized
-        hovered: false,
-        inRange: false,
-      },
-    ];
+    if (level === 2) {
+      const rx = Math.min(width * 0.25, 250);
+      const ry = Math.min(height * 0.22, 145);
 
-    // Functional steam valve mounted near each node
-    this.valves = [
-      this._createValve("V-01", this.nodes[0].x - 76, this.nodes[0].y + 72, 0),
-      this._createValve("V-02", this.nodes[1].x + 76, this.nodes[1].y + 72, 1),
-    ];
+      // 4 connected quartz autoclave nodes in a ring network
+      this.nodes = [
+        { id: "NODE-A", x: cx - rx, y: cy - ry * 0.55, radius: 34, pressure: 0.45, hovered: false, inRange: false },
+        { id: "NODE-B", x: cx + rx, y: cy - ry * 0.55, radius: 34, pressure: 0.58, hovered: false, inRange: false },
+        { id: "NODE-C", x: cx + rx, y: cy + ry * 0.72, radius: 34, pressure: 0.52, hovered: false, inRange: false },
+        { id: "NODE-D", x: cx - rx, y: cy + ry * 0.72, radius: 34, pressure: 0.64, hovered: false, inRange: false },
+      ];
 
-    // Animated pressure flow pulses traveling between NODE-A and NODE-B
+      this.connections = [
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 0],
+      ];
+
+      this.valves = [
+        this._createValve("V-01", this.nodes[0].x - 74, this.nodes[0].y + 18, 0),
+        this._createValve("V-02", this.nodes[1].x + 74, this.nodes[1].y + 18, 1),
+        this._createValve("V-03", this.nodes[2].x + 74, this.nodes[2].y - 18, 2),
+        this._createValve("V-04", this.nodes[3].x - 74, this.nodes[3].y - 18, 3),
+      ];
+    } else {
+      const spreadX = Math.min(width * 0.21, 210);
+
+      // Two connected quartz autoclave nodes
+      this.nodes = [
+        { id: "NODE-A", x: cx - spreadX, y: cy, radius: 40, pressure: 0.48, hovered: false, inRange: false },
+        { id: "NODE-B", x: cx + spreadX, y: cy, radius: 40, pressure: 0.62, hovered: false, inRange: false },
+      ];
+
+      this.connections = [[0, 1]];
+
+      // Functional steam valve mounted near each node
+      this.valves = [
+        this._createValve("V-01", this.nodes[0].x - 76, this.nodes[0].y + 72, 0),
+        this._createValve("V-02", this.nodes[1].x + 76, this.nodes[1].y + 72, 1),
+      ];
+    }
+
+    // Animated pressure flow pulses traveling between connected nodes
     this.flowPulses = [
       { t: 0.15, speed: 0.35 },
       { t: 0.5, speed: 0.35 },
@@ -99,18 +114,23 @@ export class AutoclaveSystem {
       );
     }
 
-    // 2. Pressure equalization through the connecting conduit
-    if (this.nodes.length === 2) {
-      const a = this.nodes[0];
-      const b = this.nodes[1];
-      const diff = a.pressure - b.pressure;
-      const transfer = diff * 0.22 * dt;
-      a.pressure -= transfer;
-      b.pressure += transfer;
+    // 2. Pressure equalization through all connecting conduits
+    if (this.connections && this.connections.length > 0) {
+      let avgDiff = 0;
+      for (const [ia, ib] of this.connections) {
+        const a = this.nodes[ia];
+        const b = this.nodes[ib];
+        const diff = a.pressure - b.pressure;
+        const transfer = diff * 0.2 * dt;
+        a.pressure -= transfer;
+        b.pressure += transfer;
+        avgDiff += diff;
+      }
+      avgDiff /= this.connections.length;
 
-      // Move flow pulses from higher pressure node toward lower pressure node
-      const dir = diff >= 0 ? 1 : -1;
-      const flowSpeed = 0.25 + Math.abs(diff) * 0.9;
+      // Move flow pulses along conduits
+      const dir = avgDiff >= 0 ? 1 : -1;
+      const flowSpeed = 0.25 + Math.abs(avgDiff) * 0.9;
       for (const pulse of this.flowPulses) {
         pulse.t += dir * flowSpeed * dt;
         if (pulse.t > 1) pulse.t -= 1;
@@ -307,10 +327,11 @@ export class AutoclaveSystem {
 
   renderPipes(ctx) {
     ctx.save();
-    // Main pressurized conduit connecting NODE-A and NODE-B
-    if (this.nodes.length === 2) {
-      const a = this.nodes[0];
-      const b = this.nodes[1];
+    // Main pressurized conduits connecting all linked nodes
+    const conns = this.connections || (this.nodes.length >= 2 ? [[0, 1]] : []);
+    for (const [ia, ib] of conns) {
+      const a = this.nodes[ia];
+      const b = this.nodes[ib];
       const avg = (a.pressure + b.pressure) * 0.5;
       const high = avg > 0.7;
 

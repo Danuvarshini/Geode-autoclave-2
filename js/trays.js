@@ -4,18 +4,32 @@ export class TraySystem {
     this.completedCount = 0;
   }
 
-  build(width, height) {
+  build(width, height, level = 1) {
     const cx = width * 0.5;
     const cy = height * 0.46;
-    const spreadX = Math.min(width * 0.28, 285);
-    const topY = cy - Math.min(height * 0.24, 150);
-    const botY = cy + Math.min(height * 0.27, 168);
 
-    this.trays = [
-      this._createTray("TRAY-01", cx - spreadX * 0.52, topY),
-      this._createTray("TRAY-02", cx + spreadX * 0.52, topY),
-      this._createTray("TRAY-03", cx, botY),
-    ];
+    if (level === 2) {
+      const spreadX = Math.min(width * 0.31, 320);
+      const topY = cy - Math.min(height * 0.27, 170);
+      const botY = cy + Math.min(height * 0.31, 190);
+      this.trays = [
+        this._createTray("TRAY-01", cx - spreadX * 0.55, topY),
+        this._createTray("TRAY-02", cx, topY - 12),
+        this._createTray("TRAY-03", cx + spreadX * 0.55, topY),
+        this._createTray("TRAY-04", cx - spreadX * 0.42, botY),
+        this._createTray("TRAY-05", cx + spreadX * 0.42, botY),
+      ];
+    } else {
+      const spreadX = Math.min(width * 0.28, 285);
+      const topY = cy - Math.min(height * 0.24, 150);
+      const botY = cy + Math.min(height * 0.27, 168);
+
+      this.trays = [
+        this._createTray("TRAY-01", cx - spreadX * 0.52, topY),
+        this._createTray("TRAY-02", cx + spreadX * 0.52, topY),
+        this._createTray("TRAY-03", cx, botY),
+      ];
+    }
     this.completedCount = 0;
   }
 

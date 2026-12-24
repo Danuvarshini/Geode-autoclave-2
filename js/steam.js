@@ -6,7 +6,7 @@ export class SteamSystem {
     this.emitTimer = 0;
   }
 
-  build(width, height) {
+  build(width, height, level = 1) {
     const cx = width * 0.5;
     const cy = height * 0.46;
     const spanX = Math.min(width * 0.31, 310);
@@ -21,6 +21,15 @@ export class SteamSystem {
       this._makeBumper(cx + spanX * 0.22, cy + 158, cx + spanX * 0.72, cy + 128), // lower-right angled
       this._makeBumper(cx - 46, cy - 52, cx + 46, cy + 52), // center diagonal splitter
     ];
+
+    if (level === 2) {
+      // Extra cross-deflector & side bumpers for Level 2 challenge area
+      this.bumpers.push(
+        this._makeBumper(cx + 46, cy - 52, cx - 46, cy + 52),
+        this._makeBumper(cx - spanX * 1.05, cy - 30, cx - spanX * 0.85, cy + 30),
+        this._makeBumper(cx + spanX * 0.85, cy - 30, cx + spanX * 1.05, cy + 30)
+      );
+    }
   }
 
   _makeBumper(x1, y1, x2, y2) {

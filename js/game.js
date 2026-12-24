@@ -17,6 +17,7 @@ export class Game {
     this.trays = new TraySystem();
 
     this.state = "menu"; // "menu" | "tutorial" | "playing" | "paused" | "win" | "gameover"
+    this.level = 1;
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
@@ -71,9 +72,9 @@ export class Game {
     this.canvas.style.height = `${this.height}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.environment.build(this.width, this.height);
-    this.autoclave.build(this.width, this.height);
-    this.steam.build(this.width, this.height);
-    this.trays.build(this.width, this.height);
+    this.autoclave.build(this.width, this.height, this.level);
+    this.steam.build(this.width, this.height, this.level);
+    this.trays.build(this.width, this.height, this.level);
   }
 
   resetPlayer() {
@@ -100,22 +101,34 @@ export class Game {
     this.ui.hud.classList.remove("hidden");
   }
 
+  loadLevel(levelNum) {
+    this.level = levelNum;
+    this.restart();
+  }
+
   restart() {
     this.runTime = 0;
     this.criticalTimer = 0;
     this.resetPlayer();
-    this.autoclave.build(this.width, this.height);
+    this.autoclave.build(this.width, this.height, this.level);
+    this.steam.build(this.width, this.height, this.level);
     this.steam.projectiles = [];
     this.steam.sparks = [];
     this.steam.emitTimer = 0;
-    this.trays.build(this.width, this.height);
+    this.trays.build(this.width, this.height, this.level);
     this.start();
   }
 
   triggerWin() {
     this.state = "win";
+    if (this.ui.winEyebrow) {
+      this.ui.winEyebrow.textContent = `LEVEL ${String(this.level).padStart(2, "0")} COMPLETE`;
+    }
+    if (this.ui.nextLevelBtn) {
+      this.ui.nextLevelBtn.classList.toggle("hidden", this.level >= 2);
+    }
     if (this.ui.winStats) {
-      this.ui.winStats.textContent = `All 3 trays sterilized in ${this.runTime.toFixed(1)}s · Final Pressure: ${this.pressure.toFixed(2)} BAR`;
+      this.ui.winStats.textContent = `All ${this.trays.trays.length} trays sterilized in ${this.runTime.toFixed(1)}s · Final Pressure: ${this.pressure.toFixed(2)} BAR`;
     }
     this.ui.winScreen.classList.remove("hidden");
   }
@@ -194,7 +207,9 @@ export class Game {
     const cycleNum = String(this.autoclave.cyclesCompleted + 1).padStart(2, "0");
 
     if (this.ui.level) {
-      this.ui.level.textContent = `LVL ${cycleNum} — GEODE CAVERN`;
+      const lvlLabel =
+        this.level === 2 ? "LVL 02 — DEEP GEODE VAULT" : "LVL 01 — GEODE CAVERN";
+      this.ui.level.textContent = lvlLabel;
     }
 
     if (this.ui.objective) {
