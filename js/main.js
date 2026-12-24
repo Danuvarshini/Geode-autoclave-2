@@ -18,6 +18,8 @@ const ui = {
   pressure: document.getElementById("hud-pressure"),
   traysList: document.getElementById("hud-trays"),
   startBtn: document.getElementById("start-btn"),
+  selectLvl1Btn: document.getElementById("select-lvl1-btn"),
+  selectLvl2Btn: document.getElementById("select-lvl2-btn"),
   tutorialStartBtn: document.getElementById("tutorial-start-btn"),
   resumeBtn: document.getElementById("resume-btn"),
   nextLevelBtn: document.getElementById("next-level-btn"),
@@ -29,6 +31,8 @@ const game = new Game(canvas, ui);
 game.init();
 
 ui.startBtn.addEventListener("click", () => game.openTutorial());
+ui.selectLvl1Btn.addEventListener("click", () => game.openTutorial());
+ui.selectLvl2Btn.addEventListener("click", () => game.loadLevel(2));
 ui.tutorialStartBtn.addEventListener("click", () => game.start());
 ui.resumeBtn.addEventListener("click", () => game.togglePause());
 ui.nextLevelBtn.addEventListener("click", () => game.loadLevel(2));

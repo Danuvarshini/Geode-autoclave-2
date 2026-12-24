@@ -22,6 +22,7 @@ export class Game {
 
     this.state = "menu"; // "menu" | "tutorial" | "playing" | "paused" | "win" | "gameover"
     this.level = 1;
+    this.level2Unlocked = this._loadUnlockState();
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
@@ -51,6 +52,7 @@ export class Game {
     window.addEventListener("keydown", this._onKeyToggle);
     this.resize();
     this.resetPlayer();
+    this._syncLevelButtons();
 
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
@@ -107,7 +109,33 @@ export class Game {
     this.ui.hud.classList.remove("hidden");
   }
 
+  _loadUnlockState() {
+    try {
+      return localStorage.getItem("geode_autoclave_lvl2_unlocked") === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  _saveUnlockState() {
+    try {
+      localStorage.setItem("geode_autoclave_lvl2_unlocked", "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  _syncLevelButtons() {
+    if (!this.ui.selectLvl2Btn) return;
+    this.ui.selectLvl2Btn.disabled = !this.level2Unlocked;
+    this.ui.selectLvl2Btn.style.opacity = this.level2Unlocked ? "1" : "0.45";
+    this.ui.selectLvl2Btn.textContent = this.level2Unlocked
+      ? "LVL 02"
+      : "LVL 02 🔒";
+  }
+
   loadLevel(levelNum) {
+    if (levelNum === 2 && !this.level2Unlocked) return;
     this.level = levelNum;
     this.restart();
   }
@@ -128,6 +156,11 @@ export class Game {
 
   triggerWin() {
     this.state = "win";
+    if (this.level === 1 && !this.level2Unlocked) {
+      this.level2Unlocked = true;
+      this._saveUnlockState();
+      this._syncLevelButtons();
+    }
     if (this.ui.winEyebrow) {
       this.ui.winEyebrow.textContent = `LEVEL ${String(this.level).padStart(2, "0")} COMPLETE`;
     }
