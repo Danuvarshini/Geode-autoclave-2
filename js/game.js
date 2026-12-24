@@ -175,11 +175,11 @@ export class Game {
     // Geode cave floor, rocky walls, and crystal glow halos
     this.environment.renderFloor(ctx, this.elapsed);
 
-    // Pipes connecting steam valves to central autoclave core
+    // Pressurized conduit & valve pipes
     this.autoclave.renderPipes(ctx);
 
-    // Central Geode Autoclave core (ambient focal point)
-    this.renderAutoclaveCore(ctx, this.width * 0.5, this.height * 0.46);
+    // Two connected quartz autoclave nodes with pressure indicators
+    this.autoclave.renderNodes(ctx, this.elapsed);
 
     // Interactive steam valves & prompts
     this.autoclave.renderValves(ctx, this.elapsed);

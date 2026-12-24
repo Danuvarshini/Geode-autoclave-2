@@ -1,40 +1,68 @@
 export class AutoclaveSystem {
   constructor() {
-    this.core = { x: 0, y: 0, radius: 42 };
+    this.nodes = [];
     this.valves = [];
     this.steamParticles = [];
-    this.pressure = 2.4; // BAR
+    this.flowPulses = [];
+    this.pressure = 2.4; // Combined average BAR
     this.minPressure = 1.0;
     this.maxPressure = 8.5;
-    this.coreReady = false;
+    this.systemReady = false;
     this.cyclesCompleted = 0;
-    this.activeTarget = null; // { type: 'valve'|'core', ref }
+    this.activeTarget = null;
     this.lastSealFlash = 0;
   }
 
   build(width, height) {
-    this.core.x = width * 0.5;
-    this.core.y = height * 0.46;
+    const cx = width * 0.5;
+    const cy = height * 0.46;
+    const spreadX = Math.min(width * 0.21, 210);
 
-    const rx = Math.min(width * 0.27, 290);
-    const ry = Math.min(height * 0.26, 175);
+    // Two connected quartz autoclave nodes
+    this.nodes = [
+      {
+        id: "NODE-A",
+        x: cx - spreadX,
+        y: cy,
+        radius: 40,
+        pressure: 0.48, // 0..1 normalized
+        hovered: false,
+        inRange: false,
+      },
+      {
+        id: "NODE-B",
+        x: cx + spreadX,
+        y: cy,
+        radius: 40,
+        pressure: 0.62, // 0..1 normalized
+        hovered: false,
+        inRange: false,
+      },
+    ];
 
+    // Functional steam valve mounted near each node
     this.valves = [
-      this._createValve("V-01", this.core.x - rx, this.core.y - ry * 0.25),
-      this._createValve("V-02", this.core.x + rx, this.core.y - ry * 0.25),
-      this._createValve("V-03", this.core.x, this.core.y + ry * 1.15),
+      this._createValve("V-01", this.nodes[0].x - 76, this.nodes[0].y + 72, 0),
+      this._createValve("V-02", this.nodes[1].x + 76, this.nodes[1].y + 72, 1),
+    ];
+
+    // Animated pressure flow pulses traveling between NODE-A and NODE-B
+    this.flowPulses = [
+      { t: 0.15, speed: 0.35 },
+      { t: 0.5, speed: 0.35 },
+      { t: 0.85, speed: 0.35 },
     ];
   }
 
-  _createValve(id, x, y) {
+  _createValve(id, x, y, nodeIndex) {
     return {
       id,
       x,
       y,
+      nodeIndex,
       radius: 22,
-      interactRange: 72,
+      interactRange: 74,
       angle: 0,
-      pressure: 0.4 + Math.random() * 0.35, // 0..1 local buildup
       turning: false,
       hovered: false,
       inRange: false,
@@ -48,82 +76,94 @@ export class AutoclaveSystem {
 
     const useKey = input.isDown("KeyE") || input.isDown("Space");
     const mouseDown = input.mouse.down;
-
-    // Reset interaction flags
     this.activeTarget = null;
-    let totalValvePressure = 0;
-    let highCount = 0;
 
+    // 1. Pressure buildup on each node
+    const buildRate = 0.048 + this.cyclesCompleted * 0.011;
+    for (const node of this.nodes) {
+      node.pressure = Math.min(1, node.pressure + buildRate * dt);
+    }
+
+    // 2. Pressure equalization through the connecting conduit
+    if (this.nodes.length === 2) {
+      const a = this.nodes[0];
+      const b = this.nodes[1];
+      const diff = a.pressure - b.pressure;
+      const transfer = diff * 0.22 * dt;
+      a.pressure -= transfer;
+      b.pressure += transfer;
+
+      // Move flow pulses from higher pressure node toward lower pressure node
+      const dir = diff >= 0 ? 1 : -1;
+      const flowSpeed = 0.25 + Math.abs(diff) * 0.9;
+      for (const pulse of this.flowPulses) {
+        pulse.t += dir * flowSpeed * dt;
+        if (pulse.t > 1) pulse.t -= 1;
+        if (pulse.t < 0) pulse.t += 1;
+      }
+    }
+
+    // 3. Operate steam valves (keyboard E/Space when near OR mouse hover + hold click)
     for (const v of this.valves) {
+      const node = this.nodes[v.nodeIndex];
       const distPlayer = Math.hypot(player.x - v.x, player.y - v.y);
       const distMouse = Math.hypot(input.mouse.x - v.x, input.mouse.y - v.y);
 
       v.inRange = distPlayer <= v.interactRange;
       v.hovered = distMouse <= v.radius + 16;
 
-      // Valve can be turned by holding E/Space when near, OR holding Left Click while hovering
       const wantTurn = (v.inRange && useKey) || (v.hovered && mouseDown);
-      v.turning = wantTurn && v.pressure > 0.01;
+      v.turning = wantTurn && node.pressure > 0.01;
 
       if (v.turning) {
-        v.pressure = Math.max(0, v.pressure - 0.58 * dt);
-        v.angle += 4.8 * dt;
+        node.pressure = Math.max(0, node.pressure - 0.52 * dt);
+        v.angle += 5.0 * dt;
         this._spawnSteam(v.x, v.y, 2);
-      } else {
-        // Pressure slowly builds up over time
-        const buildRate = 0.055 + this.cyclesCompleted * 0.012;
-        v.pressure = Math.min(1, v.pressure + buildRate * dt);
       }
 
       if (v.inRange || v.hovered) {
         this.activeTarget = { type: "valve", ref: v };
       }
 
-      totalValvePressure += v.pressure;
-      if (v.pressure > 0.72) highCount++;
+      // Ambient steam hiss when node pressure is critical
+      if (node.pressure > 0.72 && Math.random() < 0.2) {
+        this._spawnSteam(v.x, v.y, 1);
+      }
     }
 
-    // Core pressure tracks the average valve pressure plus ambient heat
-    const avg = totalValvePressure / this.valves.length;
+    // 4. Combined system pressure & seal readiness
+    const avg =
+      this.nodes.reduce((sum, n) => sum + n.pressure, 0) / this.nodes.length;
     const targetPressure =
       this.minPressure + avg * (this.maxPressure - this.minPressure);
-    this.pressure += (targetPressure - this.pressure) * Math.min(1, dt * 3.5);
+    this.pressure += (targetPressure - this.pressure) * Math.min(1, dt * 4);
+    this.systemReady = this.nodes.every((n) => n.pressure < 0.3);
 
-    // Core is ready to be sealed/cycled when all valves are vented below 30%
-    this.coreReady = this.valves.every((v) => v.pressure < 0.3);
+    // 5. Interact with either node when both are vented to seal the cycle
+    for (const node of this.nodes) {
+      const distPlayer = Math.hypot(player.x - node.x, player.y - node.y);
+      const distMouse = Math.hypot(input.mouse.x - node.x, input.mouse.y - node.y);
+      node.inRange = distPlayer <= node.radius + 54;
+      node.hovered = distMouse <= node.radius + 12;
 
-    const coreDistPlayer = Math.hypot(
-      player.x - this.core.x,
-      player.y - this.core.y
-    );
-    const coreDistMouse = Math.hypot(
-      input.mouse.x - this.core.x,
-      input.mouse.y - this.core.y
-    );
-    const coreInRange = coreDistPlayer <= this.core.radius + 54;
-    const coreHovered = coreDistMouse <= this.core.radius + 12;
-
-    if (coreInRange || coreHovered) {
-      this.activeTarget = { type: "core", ref: this.core };
-      if (this.coreReady && ((coreInRange && useKey) || (coreHovered && mouseDown))) {
-        this.cyclesCompleted += 1;
-        this.lastSealFlash = 0.9;
-        // Release burst of purple-white steam from core
-        this._spawnSteam(this.core.x, this.core.y, 24, true);
-        // Reset valves for next containment cycle
-        for (const v of this.valves) {
-          v.pressure = 0.45 + Math.random() * 0.3;
+      if (node.inRange || node.hovered) {
+        this.activeTarget = { type: "node", ref: node };
+        if (
+          this.systemReady &&
+          ((node.inRange && useKey) || (node.hovered && mouseDown))
+        ) {
+          this.cyclesCompleted += 1;
+          this.lastSealFlash = 0.9;
+          for (const n of this.nodes) {
+            this._spawnSteam(n.x, n.y, 16, true);
+            n.pressure = 0.42 + Math.random() * 0.28;
+          }
+          break;
         }
       }
     }
 
-    // Ambient hiss from over-pressurized valves
-    if (Math.random() < 0.15 * highCount) {
-      const hot = this.valves.find((v) => v.pressure > 0.72);
-      if (hot) this._spawnSteam(hot.x, hot.y, 1);
-    }
-
-    // Update steam particles
+    // 6. Update steam particles
     for (let i = this.steamParticles.length - 1; i >= 0; i--) {
       const p = this.steamParticles[i];
       p.x += p.vx * dt;
@@ -135,7 +175,6 @@ export class AutoclaveSystem {
       }
     }
 
-    // Subtle flicker reference (unused directly, keeps signature extensible)
     void elapsed;
   }
 
@@ -162,18 +201,64 @@ export class AutoclaveSystem {
     return "NOMINAL";
   }
 
+  nodeBar(node) {
+    return (
+      this.minPressure + node.pressure * (this.maxPressure - this.minPressure)
+    );
+  }
+
   renderPipes(ctx) {
     ctx.save();
-    for (const v of this.valves) {
-      const danger = v.pressure > 0.72;
-      ctx.strokeStyle = danger
-        ? "rgba(217, 130, 43, 0.52)"
-        : "rgba(92, 98, 114, 0.55)";
-      ctx.lineWidth = 8;
+    // Main pressurized conduit connecting NODE-A and NODE-B
+    if (this.nodes.length === 2) {
+      const a = this.nodes[0];
+      const b = this.nodes[1];
+      const avg = (a.pressure + b.pressure) * 0.5;
+      const high = avg > 0.7;
+
+      // Outer steel casing
+      ctx.strokeStyle = "#262333";
+      ctx.lineWidth = 14;
       ctx.lineCap = "round";
       ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Inner glowing channel
+      ctx.strokeStyle = high
+        ? "rgba(217, 130, 43, 0.7)"
+        : "rgba(154, 107, 255, 0.55)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Animated pressure flow pulses
+      for (const pulse of this.flowPulses) {
+        const px = a.x + (b.x - a.x) * pulse.t;
+        const py = a.y + (b.y - a.y) * pulse.t;
+        ctx.fillStyle = high
+          ? "rgba(255, 210, 130, 0.9)"
+          : "rgba(220, 195, 255, 0.9)";
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Pipes linking each valve to its quartz autoclave node
+    for (const v of this.valves) {
+      const node = this.nodes[v.nodeIndex];
+      const danger = node.pressure > 0.72;
+      ctx.strokeStyle = danger
+        ? "rgba(217, 130, 43, 0.55)"
+        : "rgba(92, 98, 114, 0.6)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
       ctx.moveTo(v.x, v.y);
-      ctx.lineTo(this.core.x, this.core.y);
+      ctx.lineTo(node.x, node.y);
       ctx.stroke();
 
       ctx.strokeStyle = danger
@@ -182,16 +267,137 @@ export class AutoclaveSystem {
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(v.x, v.y);
-      ctx.lineTo(this.core.x, this.core.y);
+      ctx.lineTo(node.x, node.y);
       ctx.stroke();
     }
     ctx.restore();
   }
 
+  renderNodes(ctx, elapsed) {
+    for (const node of this.nodes) {
+      const pulse = 0.85 + Math.sin(elapsed * 2.4 + node.x * 0.01) * 0.15;
+      const danger = node.pressure > 0.72;
+      const color = this.systemReady
+        ? "#6ee7b7"
+        : danger
+        ? "#f59e0b"
+        : "#9a6bff";
+
+      // Ambient quartz node glow
+      const glowRadius = 92 * pulse;
+      const grad = ctx.createRadialGradient(
+        node.x,
+        node.y,
+        8,
+        node.x,
+        node.y,
+        glowRadius
+      );
+      grad.addColorStop(
+        0,
+        danger
+          ? "rgba(217, 130, 43, 0.45)"
+          : this.systemReady
+          ? "rgba(110, 231, 183, 0.42)"
+          : "rgba(154, 107, 255, 0.5)"
+      );
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Containment housing
+      ctx.save();
+      ctx.translate(node.x, node.y);
+      ctx.fillStyle = "#171422";
+      ctx.strokeStyle = "rgba(216, 213, 204, 0.35)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, node.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pressure indicator gauge arc around node
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, node.radius + 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(
+        0,
+        0,
+        node.radius + 7,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * node.pressure
+      );
+      ctx.stroke();
+
+      // Rotating inner hexagonal quartz crystal
+      ctx.save();
+      ctx.rotate(elapsed * (danger ? 0.9 : 0.3));
+      ctx.fillStyle = danger
+        ? "rgba(245, 158, 11, 0.32)"
+        : this.systemReady
+        ? "rgba(110, 231, 183, 0.3)"
+        : "rgba(154, 107, 255, 0.34)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i;
+        const r = 18 + (i % 2 === 0 ? 5 : -2);
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Node ID & live pressure BAR indicator
+      ctx.font = "bold 11px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(216, 213, 204, 0.85)";
+      ctx.fillText(node.id, 0, -node.radius - 16);
+
+      ctx.fillStyle = color;
+      ctx.fillText(`${this.nodeBar(node).toFixed(1)} BAR`, 0, node.radius + 24);
+
+      if (this.systemReady && (node.inRange || node.hovered)) {
+        ctx.fillStyle = "#a7f3d0";
+        ctx.fillText("[E / CLICK] SEAL", 0, node.radius + 39);
+      }
+
+      ctx.restore();
+    }
+
+    // Seal flash shockwave rings
+    if (this.lastSealFlash > 0) {
+      const progress = 1 - this.lastSealFlash / 0.9;
+      for (const node of this.nodes) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(167, 243, 208, ${this.lastSealFlash})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 40 + progress * 130, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
   renderValves(ctx, elapsed) {
     for (const v of this.valves) {
+      const node = this.nodes[v.nodeIndex];
       const active = v.inRange || v.hovered;
-      const danger = v.pressure > 0.72;
+      const danger = node.pressure > 0.72;
       const ringColor = v.turning
         ? "#6ee7b7"
         : danger
@@ -210,7 +416,7 @@ export class AutoclaveSystem {
       ctx.fill();
       ctx.stroke();
 
-      // Pressure arc gauge around the valve
+      // Local pressure arc
       ctx.strokeStyle = ringColor;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -219,11 +425,11 @@ export class AutoclaveSystem {
         0,
         v.radius + 11,
         -Math.PI / 2,
-        -Math.PI / 2 + Math.PI * 2 * v.pressure
+        -Math.PI / 2 + Math.PI * 2 * node.pressure
       );
       ctx.stroke();
 
-      // Rotating valve wheel
+      // Rotating wheel
       ctx.save();
       ctx.rotate(v.angle);
       ctx.strokeStyle = v.turning
@@ -236,7 +442,6 @@ export class AutoclaveSystem {
       ctx.arc(0, 0, v.radius - 4, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Spokes
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;
         ctx.beginPath();
@@ -255,7 +460,7 @@ export class AutoclaveSystem {
       ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Valve label & interactive prompt
+      // Label & prompt
       ctx.font = "bold 10px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = danger ? "#f59e0b" : "rgba(216, 213, 204, 0.78)";
@@ -271,31 +476,6 @@ export class AutoclaveSystem {
         );
       }
 
-      ctx.restore();
-    }
-
-    // Core interactive prompt when ready or hovered
-    if (this.coreReady || (this.activeTarget && this.activeTarget.type === "core")) {
-      ctx.save();
-      ctx.font = "bold 11px 'Courier New', monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = this.coreReady ? "#a7f3d0" : "rgba(216, 213, 204, 0.65)";
-      const label = this.coreReady
-        ? "[E / CLICK] SEAL AUTOCLAVE"
-        : "VENT VALVES TO SEAL";
-      ctx.fillText(label, this.core.x, this.core.y + this.core.radius + 22);
-      ctx.restore();
-    }
-
-    // Seal flash ring
-    if (this.lastSealFlash > 0) {
-      ctx.save();
-      const progress = 1 - this.lastSealFlash / 0.9;
-      ctx.strokeStyle = `rgba(167, 243, 208, ${this.lastSealFlash})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(this.core.x, this.core.y, 40 + progress * 160, 0, Math.PI * 2);
-      ctx.stroke();
       ctx.restore();
     }
   }
