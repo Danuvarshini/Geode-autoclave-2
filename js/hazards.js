@@ -2,6 +2,9 @@ export class CrystalHazardSystem {
   constructor() {
     this.hazards = [];
     this.playerHitFlash = 0;
+    this.warningState = "safe"; // "safe" | "caution" | "danger"
+    this.nearestThreat = null;
+    this.playerPos = { x: 0, y: 0 };
   }
 
   build(width, height, level = 1) {
@@ -41,6 +44,12 @@ export class CrystalHazardSystem {
       this.playerHitFlash = Math.max(0, this.playerHitFlash - dt * 3);
     }
 
+    this.playerPos.x = player.x;
+    this.playerPos.y = player.y;
+    this.warningState = "safe";
+    this.nearestThreat = null;
+    let closestThreatDist = Infinity;
+
     for (const h of this.hazards) {
       const phase = ((elapsed + h.cycleOffset) % h.cycleDuration) / h.cycleDuration;
 
@@ -55,21 +64,39 @@ export class CrystalHazardSystem {
         h.intensity = 1;
       }
 
+      const dx = player.x - h.x;
+      const dy = player.y - h.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Proximity hazard detection for positioning awareness
+      if (h.state === "active" && dist < h.radius + 54) {
+        this.warningState = "danger";
+        if (dist < closestThreatDist) {
+          closestThreatDist = dist;
+          this.nearestThreat = h;
+        }
+      } else if (
+        this.warningState !== "danger" &&
+        h.state === "charging" &&
+        dist < h.radius + 48
+      ) {
+        this.warningState = "caution";
+        if (dist < closestThreatDist) {
+          closestThreatDist = dist;
+          this.nearestThreat = h;
+        }
+      }
+
       // Check player overlap when danger zone is active
-      if (h.state === "active") {
-        const dx = player.x - h.x;
-        const dy = player.y - h.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < h.radius) {
-          this.playerHitFlash = 1;
-          // Push player gently outward from the resonant field
-          const safeDist = Math.max(dist, 0.001);
-          player.x += (dx / safeDist) * 140 * dt;
-          player.y += (dy / safeDist) * 140 * dt;
-          // Resonant disruption spikes node pressure slightly
-          for (const node of autoclave.nodes) {
-            node.pressure = Math.min(1, node.pressure + 0.08 * dt);
-          }
+      if (h.state === "active" && dist < h.radius) {
+        this.playerHitFlash = 1;
+        // Push player gently outward from the resonant field
+        const safeDist = Math.max(dist, 0.001);
+        player.x += (dx / safeDist) * 140 * dt;
+        player.y += (dy / safeDist) * 140 * dt;
+        // Resonant disruption spikes node pressure slightly
+        for (const node of autoclave.nodes) {
+          node.pressure = Math.min(1, node.pressure + 0.08 * dt);
         }
       }
     }
@@ -145,6 +172,51 @@ export class CrystalHazardSystem {
         ctx.fill();
         ctx.restore();
       }
+
+      ctx.restore();
+    }
+
+    // Diegetic player warning indicator when near a charging or active shard
+    if (this.warningState !== "safe" && this.nearestThreat) {
+      const isDanger = this.warningState === "danger";
+      const pulse = 0.65 + Math.sin(elapsed * (isDanger ? 18 : 10)) * 0.35;
+      const { x, y } = this.playerPos;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Warning ring around player
+      ctx.strokeStyle = isDanger
+        ? `rgba(244, 63, 94, ${pulse})`
+        : `rgba(251, 191, 36, ${pulse})`;
+      ctx.lineWidth = isDanger ? 2.5 : 1.8;
+      if (!isDanger) ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Directional safe-evade arrow pointing away from nearest hazard
+      const awayAngle = Math.atan2(
+        y - this.nearestThreat.y,
+        x - this.nearestThreat.x
+      );
+      ctx.save();
+      ctx.rotate(awayAngle);
+      ctx.fillStyle = isDanger ? "#fb7185" : "#fbbf24";
+      ctx.beginPath();
+      ctx.moveTo(34, 0);
+      ctx.lineTo(27, -5);
+      ctx.lineTo(27, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Warning label above player
+      ctx.font = "bold 9px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isDanger ? "#fda4af" : "#fde68a";
+      ctx.fillText(isDanger ? "! DANGER !" : "HAZARD NEAR", 0, -30);
 
       ctx.restore();
     }
