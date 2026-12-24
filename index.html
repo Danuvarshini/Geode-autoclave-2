@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEODE AUTOCLAVE</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="GEODE AUTOCLAVE game canvas"></canvas>
+
+    <!-- Atmospheric vignette & subtle scanline overlay -->
+    <div class="overlay-vignette" aria-hidden="true"></div>
+    <div class="overlay-scanlines" aria-hidden="true"></div>
+
+    <!-- Minimal HUD (visible during gameplay) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <span class="hud-label">CHAMBER</span>
+        <span id="hud-chamber" class="hud-value">01 — SEALED</span>
+      </div>
+      <div class="hud-top-right">
+        <span class="hud-label">PRESSURE</span>
+        <span id="hud-pressure" class="hud-value">1.2 BAR</span>
+      </div>
+      <div class="hud-bottom-left">
+        <span class="hud-hint">WASD / ARROWS Move · SHIFT Sprint · MOUSE Aim · F Lamp · ESC Pause</span>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="menu-screen" class="screen">
+      <div class="title-block">
+        <p class="eyebrow">SUBTERRANEAN CONTAINMENT LOG</p>
+        <h1 class="game-title">GEODE<br />AUTOCLAVE</h1>
+        <p class="subtitle">The crystals are singing under pressure.</p>
+        <button id="start-btn" class="btn-primary" type="button">ENTER CHAMBER</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="screen hidden">
+      <div class="title-block">
+        <p class="eyebrow">PRESSURE HOLD</p>
+        <h2 class="pause-title">PAUSED</h2>
+        <button id="resume-btn" class="btn-primary" type="button">RESUME</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

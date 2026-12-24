@@ -1,0 +1,21 @@
+export const CONFIG = {
+  MAX_DELTA_TIME: 0.05,
+  PLAYER_SPEED: 185,
+  PLAYER_SPRINT_MULTIPLIER: 1.55,
+  PLAYER_RADIUS: 14,
+  FLASHLIGHT_RANGE: 320,
+  FLASHLIGHT_ANGLE: Math.PI / 5.5,
+  CHAMBER_PADDING: 72,
+  COLORS: {
+    void: "#07080a",
+    floor: "#121419",
+    grid: "rgba(120, 128, 145, 0.07)",
+    wall: "#1d2028",
+    wallEdge: "#313644",
+    player: "#d8d5cc",
+    playerOutline: "#9a6bff",
+    autoclaveCore: "#9a6bff",
+    autoclaveWarn: "#d9822b",
+    darkness: "rgba(4, 5, 7, 0.9)",
+  },
+};
