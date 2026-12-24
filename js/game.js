@@ -132,24 +132,58 @@ export class Game {
       this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18;
     }
 
+    const done = this.trays.completedCount;
+    const total = this.trays.trays.length;
+    const status = this.autoclave.getPressureStatus();
+    const cycleNum = String(this.autoclave.cyclesCompleted + 1).padStart(2, "0");
+
+    if (this.ui.level) {
+      this.ui.level.textContent = `LVL ${cycleNum} — GEODE CAVERN`;
+    }
+
+    if (this.ui.objective) {
+      if (status === "CRITICAL") {
+        this.ui.objective.textContent = "CRITICAL: Vent valves V-01 / V-02 immediately!";
+        this.ui.objective.style.color = "#f87171";
+      } else if (done < total) {
+        this.ui.objective.textContent = `Bounce steam off bumpers to sterilize trays (${done}/${total})`;
+        this.ui.objective.style.color = "rgba(216, 213, 204, 0.92)";
+      } else if (this.autoclave.systemReady) {
+        this.ui.objective.textContent = "Trays sterile — press E / Click on a node to seal!";
+        this.ui.objective.style.color = "#6ee7b7";
+      } else {
+        this.ui.objective.textContent = "Trays sterile — vent both nodes below 30% to seal";
+        this.ui.objective.style.color = "#fbbf24";
+      }
+    }
+
     if (this.ui.chamber) {
-      const done = this.trays.completedCount;
-      const total = this.trays.trays.length;
-      this.ui.chamber.textContent =
-        done === total
-          ? `01 — STERILE (${done}/${total})`
-          : `01 — SEALED (${done}/${total})`;
+      this.ui.chamber.textContent = `CYCLE ${cycleNum} · TRAYS ${done}/${total}`;
     }
 
     if (this.ui.pressure) {
-      const status = this.autoclave.getPressureStatus();
-      this.ui.pressure.textContent = `${this.pressure.toFixed(2)} BAR (${status})`;
+      const surgeTag = this.autoclave.surgeActive ? " · SURGE" : "";
+      this.ui.pressure.textContent = `${this.pressure.toFixed(2)} BAR (${status}${surgeTag})`;
       this.ui.pressure.style.color =
         status === "CRITICAL"
           ? "#f87171"
           : status === "WARNING"
           ? "#fbbf24"
           : "#6ee7b7";
+    }
+
+    if (this.ui.traysList) {
+      this.ui.traysList.innerHTML = this.trays.trays
+        .map((t) => {
+          const pct = Math.round(t.progress * 100);
+          const cls = t.sterilized ? "sterile" : "";
+          return `<div class="tray-row">
+            <span class="tray-row-id">${t.id}</span>
+            <div class="tray-bar-track"><div class="tray-bar-fill ${cls}" style="width:${pct}%"></div></div>
+            <span class="tray-row-pct ${cls}">${pct}%</span>
+          </div>`;
+        })
+        .join("");
     }
 
     if (this.state !== "playing") return;

@@ -16,14 +16,25 @@
 
     <!-- Minimal HUD (visible during gameplay) -->
     <div id="hud" class="hud hidden">
-      <div class="hud-top-left">
-        <span class="hud-label">CHAMBER</span>
-        <span id="hud-chamber" class="hud-value">01 — SEALED</span>
+      <div class="hud-top-left hud-panel">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">LVL 01 — GEODE CAVERN</span>
+        <div class="hud-divider"></div>
+        <span class="hud-label">OBJECTIVE</span>
+        <span id="hud-objective" class="hud-objective">Bounce steam off bumpers to sterilize trays (0/3)</span>
       </div>
-      <div class="hud-top-right">
+
+      <div class="hud-top-right hud-panel">
         <span class="hud-label">PRESSURE</span>
-        <span id="hud-pressure" class="hud-value">1.2 BAR</span>
+        <span id="hud-pressure" class="hud-value">1.20 BAR (SAFE)</span>
+        <span id="hud-chamber" class="hud-sub">CYCLE 01 · TRAYS 0/3</span>
       </div>
+
+      <div class="hud-bottom-right hud-panel">
+        <span class="hud-label">TRAY STERILIZATION</span>
+        <div id="hud-trays" class="hud-trays-list"></div>
+      </div>
+
       <div class="hud-bottom-left">
         <span class="hud-hint">WASD / ARROWS Move · SHIFT Sprint · E / HOLD CLICK Operate Valve · F Lamp · ESC Pause</span>
       </div>
