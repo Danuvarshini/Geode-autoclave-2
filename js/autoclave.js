@@ -11,6 +11,8 @@ export class AutoclaveSystem {
     this.cyclesCompleted = 0;
     this.activeTarget = null;
     this.lastSealFlash = 0;
+    this.surgeTimer = 0;
+    this.surgeActive = false;
   }
 
   build(width, height) {
@@ -78,10 +80,23 @@ export class AutoclaveSystem {
     const mouseDown = input.mouse.down;
     this.activeTarget = null;
 
-    // 1. Pressure buildup on each node
-    const buildRate = 0.048 + this.cyclesCompleted * 0.011;
-    for (const node of this.nodes) {
-      node.pressure = Math.min(1, node.pressure + buildRate * dt);
+    // 1. Dynamic automatic pressure changes (base buildup + periodic surges)
+    this.surgeTimer += dt;
+    const surgeWave = Math.sin(this.surgeTimer * 0.55);
+    this.surgeActive = surgeWave > 0.65;
+    const baseRate = 0.045 + this.cyclesCompleted * 0.011;
+    const autoDelta =
+      baseRate +
+      Math.sin(elapsed * 0.8) * 0.025 +
+      (this.surgeActive ? 0.065 : 0);
+
+    for (let i = 0; i < this.nodes.length; i++) {
+      const node = this.nodes[i];
+      const offsetWave = Math.sin(elapsed * 1.15 + i * 1.9) * 0.018;
+      node.pressure = Math.max(
+        0,
+        Math.min(1, node.pressure + (autoDelta + offsetWave) * dt)
+      );
     }
 
     // 2. Pressure equalization through the connecting conduit
@@ -196,9 +211,92 @@ export class AutoclaveSystem {
   }
 
   getPressureStatus() {
-    if (this.pressure >= 6.5) return "CRITICAL";
-    if (this.pressure >= 4.2) return "HIGH";
-    return "NOMINAL";
+    if (this.pressure >= 6.2) return "CRITICAL";
+    if (this.pressure >= 4.0) return "WARNING";
+    return "SAFE";
+  }
+
+  getPressureRatio() {
+    return Math.max(
+      0,
+      Math.min(
+        1,
+        (this.pressure - this.minPressure) /
+          (this.maxPressure - this.minPressure)
+      )
+    );
+  }
+
+  renderPressureGauge(ctx, width, elapsed) {
+    const gaugeW = Math.min(340, width * 0.52);
+    const gaugeH = 12;
+    const x = (width - gaugeW) * 0.5;
+    const y = 24;
+    const status = this.getPressureStatus();
+    const ratio = this.getPressureRatio();
+
+    const safeEnd = (4.0 - this.minPressure) / (this.maxPressure - this.minPressure);
+    const warnEnd = (6.2 - this.minPressure) / (this.maxPressure - this.minPressure);
+
+    ctx.save();
+
+    // Gauge frame
+    ctx.fillStyle = "rgba(10, 9, 15, 0.85)";
+    ctx.strokeStyle =
+      status === "CRITICAL"
+        ? `rgba(239, 68, 68, ${0.65 + Math.sin(elapsed * 10) * 0.35})`
+        : "rgba(216, 213, 204, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 4, y - 4, gaugeW + 8, gaugeH + 8, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Safe zone (emerald)
+    ctx.fillStyle = "rgba(52, 211, 153, 0.32)";
+    ctx.fillRect(x, y, gaugeW * safeEnd, gaugeH);
+
+    // Warning zone (amber)
+    ctx.fillStyle = "rgba(245, 158, 11, 0.36)";
+    ctx.fillRect(x + gaugeW * safeEnd, y, gaugeW * (warnEnd - safeEnd), gaugeH);
+
+    // Critical zone (crimson)
+    ctx.fillStyle = "rgba(239, 68, 68, 0.44)";
+    ctx.fillRect(x + gaugeW * warnEnd, y, gaugeW * (1 - warnEnd), gaugeH);
+
+    // Zone divider ticks
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 1;
+    for (const frac of [safeEnd, warnEnd]) {
+      const tx = x + gaugeW * frac;
+      ctx.beginPath();
+      ctx.moveTo(tx, y - 2);
+      ctx.lineTo(tx, y + gaugeH + 2);
+      ctx.stroke();
+    }
+
+    // Live pressure needle
+    const nx = x + gaugeW * ratio;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(nx - 2, y - 4, 4, gaugeH + 8);
+
+    // Status label beneath bar
+    ctx.font = "bold 10px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle =
+      status === "CRITICAL"
+        ? "#f87171"
+        : status === "WARNING"
+        ? "#fbbf24"
+        : "#6ee7b7";
+    const surgeTag = this.surgeActive ? " · SURGE" : "";
+    ctx.fillText(
+      `PRESSURE: ${status}${surgeTag}`,
+      width * 0.5,
+      y + gaugeH + 17
+    );
+
+    ctx.restore();
   }
 
   nodeBar(node) {

@@ -146,10 +146,10 @@ export class Game {
       this.ui.pressure.textContent = `${this.pressure.toFixed(2)} BAR (${status})`;
       this.ui.pressure.style.color =
         status === "CRITICAL"
-          ? "#f59e0b"
-          : status === "HIGH"
-          ? "#d9822b"
-          : "#d8d5cc";
+          ? "#f87171"
+          : status === "WARNING"
+          ? "#fbbf24"
+          : "#6ee7b7";
     }
 
     if (this.state !== "playing") return;
@@ -223,6 +223,7 @@ export class Game {
     // Atmospheric lighting & flashlight cone
     if (this.state === "playing" || this.state === "paused") {
       this.renderLighting(ctx);
+      this.autoclave.renderPressureGauge(ctx, this.width, this.elapsed);
     }
   }
 
