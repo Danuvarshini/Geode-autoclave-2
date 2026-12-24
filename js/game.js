@@ -2,6 +2,7 @@ import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
 import { Environment } from "./environment.js";
 import { AutoclaveSystem } from "./autoclave.js";
+import { SteamSystem } from "./steam.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -11,6 +12,7 @@ export class Game {
     this.input = new InputManager(canvas);
     this.environment = new Environment();
     this.autoclave = new AutoclaveSystem();
+    this.steam = new SteamSystem();
 
     this.state = "menu"; // "menu" | "playing" | "paused"
     this.width = 0;
@@ -65,6 +67,7 @@ export class Game {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.environment.build(this.width, this.height);
     this.autoclave.build(this.width, this.height);
+    this.steam.build(this.width, this.height);
   }
 
   resetPlayer() {
@@ -119,6 +122,7 @@ export class Game {
 
     if (this.state === "playing") {
       this.autoclave.update(dt, this.player, this.input, this.elapsed);
+      this.steam.update(dt, this.width, this.height, this.autoclave);
       this.pressure = this.autoclave.pressure;
     } else {
       this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18;
@@ -187,8 +191,12 @@ export class Game {
     // Faceted glowing purple quartz crystals & interior pillars
     this.environment.renderCrystals(ctx, this.elapsed);
 
-    // Steam particles
+    // Angled bumper deflector walls
+    this.steam.renderBumpers(ctx);
+
+    // Steam particles & bouncing steam projectiles
     this.autoclave.renderSteam(ctx);
+    this.steam.renderProjectiles(ctx);
 
     // Player marker
     this.renderPlayer(ctx);
