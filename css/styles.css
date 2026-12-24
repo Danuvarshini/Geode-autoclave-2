@@ -183,50 +183,62 @@ body {
 }
 
 .hud-bottom-left {
-  bottom: 20px;
-  left: 24px;
+  position: absolute;
+  bottom: 10px;
+  left: 16px;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  background: rgba(10, 9, 15, 0.35);
+  border: 1px solid rgba(154, 107, 255, 0.14);
+  backdrop-filter: none;
+  opacity: 0.62;
+  transition: opacity 0.2s ease;
+}
+
+.hud-bottom-left .hud-label {
+  display: none;
 }
 
 .keycap-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .keycap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 17px;
+  height: 16px;
+  padding: 0 4px;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: bold;
-  color: var(--text-main);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(154, 107, 255, 0.35);
-  border-radius: 3px;
+  color: rgba(216, 213, 204, 0.85);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(154, 107, 255, 0.28);
+  border-radius: 2px;
   transition: background-color 0.08s ease, color 0.08s ease, box-shadow 0.08s ease;
 }
 
 .keycap-wide {
-  min-width: 40px;
+  min-width: 32px;
 }
 
 .keycap.active {
   background: var(--accent-crystal);
   color: #07080a;
-  box-shadow: 0 0 10px rgba(154, 107, 255, 0.7);
+  box-shadow: 0 0 8px rgba(154, 107, 255, 0.7);
 }
 
 .key-desc {
-  font-size: 10px;
-  color: var(--text-dim);
-  margin-right: 6px;
+  font-size: 9px;
+  color: rgba(180, 182, 192, 0.7);
+  margin-right: 4px;
 }
 
 .hud-label {
