@@ -301,6 +301,16 @@ export class Game {
         .join("");
     }
 
+    // Highlight live keyboard control keycaps
+    const keycaps = document.querySelectorAll(".keycap[data-key]");
+    for (const el of keycaps) {
+      const code = el.getAttribute("data-key");
+      const active =
+        this.input.isDown(code) ||
+        (code === "ShiftLeft" && this.input.isDown("ShiftRight"));
+      el.classList.toggle("active", active);
+    }
+
     if (this.state !== "playing") return;
 
     let moveX = 0;

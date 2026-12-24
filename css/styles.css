@@ -183,9 +183,50 @@ body {
 }
 
 .hud-bottom-left {
-  position: absolute;
-  bottom: 18px;
+  bottom: 20px;
   left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.keycap-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: bold;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(154, 107, 255, 0.35);
+  border-radius: 3px;
+  transition: background-color 0.08s ease, color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.keycap-wide {
+  min-width: 40px;
+}
+
+.keycap.active {
+  background: var(--accent-crystal);
+  color: #07080a;
+  box-shadow: 0 0 10px rgba(154, 107, 255, 0.7);
+}
+
+.key-desc {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-right: 6px;
 }
 
 .hud-label {
