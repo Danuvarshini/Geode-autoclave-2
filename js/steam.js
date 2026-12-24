@@ -120,8 +120,30 @@ export class SteamSystem {
         if (this._resolveBumperBounce(p, b)) {
           b.flash = 1;
           p.bounces += 1;
+          p.hasBounced = true;
           this._spawnSparks(p.x, p.y, p.isHot ? "245, 180, 90" : "205, 175, 255");
           break;
+        }
+      }
+
+      // Accurate circle-to-circle collision against both quartz autoclave nodes
+      for (const node of autoclave.nodes) {
+        const dx = p.x - node.x;
+        const dy = p.y - node.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = p.radius + node.radius + 4;
+        if (dist < minDist && dist > 0.0001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const dot = p.vx * nx + p.vy * ny;
+          if (dot < 0) {
+            p.vx -= 2 * dot * nx;
+            p.vy -= 2 * dot * ny;
+          }
+          p.x = node.x + nx * (minDist + 0.5);
+          p.y = node.y + ny * (minDist + 0.5);
+          p.bounces += 1;
+          this._spawnSparks(p.x, p.y, "154, 107, 255");
         }
       }
 
@@ -248,7 +270,11 @@ export class SteamSystem {
     ctx.save();
     for (const p of this.projectiles) {
       const alpha = Math.min(1, p.life / 0.8);
-      const baseRgb = p.isHot ? "245, 165, 75" : "215, 225, 240";
+      const baseRgb = p.hasBounced
+        ? p.isHot
+          ? "251, 191, 36"
+          : "167, 139, 250"
+        : "180, 190, 208";
 
       // Fading steam trail
       if (p.trail.length > 1) {

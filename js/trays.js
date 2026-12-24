@@ -39,6 +39,9 @@ export class TraySystem {
       if (tray.flash > 0) {
         tray.flash = Math.max(0, tray.flash - dt * 3.8);
       }
+      if (tray.blockTimer > 0) {
+        tray.blockTimer = Math.max(0, tray.blockTimer - dt);
+      }
 
       const halfW = tray.w * 0.5;
       const halfH = tray.h * 0.5;
@@ -50,16 +53,20 @@ export class TraySystem {
         const hitY = p.y + p.radius > tray.y - halfH && p.y - p.radius < tray.y + halfH;
 
         if (hitX && hitY) {
-          if (!tray.sterilized) {
-            const gain = p.isHot ? 0.14 : 0.09;
+          // Prevent direct steam-to-tray contact: projectile must rebound off a bumper first
+          const allowed = p.hasBounced;
+          if (allowed && !tray.sterilized) {
+            const gain = p.isHot ? 0.16 : 0.1;
             tray.progress = Math.min(1, tray.progress + gain);
             tray.flash = 1;
             if (tray.progress >= 1) {
               tray.sterilized = true;
             }
+          } else if (!allowed && !tray.sterilized) {
+            tray.blockTimer = 0.45;
           }
 
-          // Reflect the projectile cleanly off the tray edge
+          // Accurate AABB reflection off the nearest tray face
           const dx = p.x - tray.x;
           const dy = p.y - tray.y;
           if (Math.abs(dx / halfW) > Math.abs(dy / halfH)) {
@@ -73,7 +80,11 @@ export class TraySystem {
           steamSystem._spawnSparks(
             p.x,
             p.y,
-            tray.sterilized ? "110, 231, 183" : "205, 175, 255"
+            !allowed
+              ? "148, 163, 184"
+              : tray.sterilized
+              ? "110, 231, 183"
+              : "205, 175, 255"
           );
         }
       }
@@ -141,6 +152,11 @@ export class TraySystem {
       ctx.fillStyle = done ? "#a7f3d0" : "rgba(216, 213, 204, 0.85)";
       const pct = Math.round(tray.progress * 100);
       ctx.fillText(done ? `${tray.id} · STERILE` : `${tray.id} · ${pct}%`, 0, -4);
+
+      if (tray.blockTimer > 0 && !done) {
+        ctx.fillStyle = "rgba(248, 113, 113, 0.9)";
+        ctx.fillText("BOUNCE REQUIRED", 0, -halfH - 8);
+      }
 
       ctx.restore();
     }
