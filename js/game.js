@@ -5,6 +5,7 @@ import { AutoclaveSystem } from "./autoclave.js";
 import { SteamSystem } from "./steam.js";
 import { TraySystem } from "./trays.js";
 import { CrystalHazardSystem } from "./hazards.js";
+import { HorrorAudio } from "./audio.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -17,6 +18,7 @@ export class Game {
     this.steam = new SteamSystem();
     this.trays = new TraySystem();
     this.hazards = new CrystalHazardSystem();
+    this.audio = new HorrorAudio();
 
     this.state = "menu"; // "menu" | "tutorial" | "playing" | "paused" | "win" | "gameover"
     this.level = 1;
@@ -96,6 +98,7 @@ export class Game {
 
   start() {
     this.state = "playing";
+    this.audio.init();
     this.ui.menuScreen.classList.add("hidden");
     this.ui.tutorialScreen.classList.add("hidden");
     this.ui.pauseScreen.classList.add("hidden");
@@ -160,6 +163,8 @@ export class Game {
       this.togglePause();
     } else if (e.code === "KeyF" && this.state === "playing") {
       this.player.flashlightOn = !this.player.flashlightOn;
+    } else if (e.code === "KeyM") {
+      this.audio.toggleMute();
     }
   }
 
@@ -187,6 +192,7 @@ export class Game {
       this.trays.update(dt, this.steam);
       this.hazards.update(dt, this.elapsed, this.player, this.autoclave);
       this.pressure = this.autoclave.pressure;
+      this.audio.update(this.autoclave.getPressureRatio(), this.elapsed);
 
       // Check win condition: all sealed trays sterilized
       if (this.trays.trays.length > 0 && this.trays.completedCount === this.trays.trays.length) {
@@ -433,11 +439,18 @@ export class Game {
     ctx.fillRect(0, 0, this.width, this.height);
 
     if (flashlightOn) {
+      // Subtle horror lamp flicker intensifies under high pressure
+      const stress = this.autoclave.getPressureRatio();
+      const flicker =
+        stress > 0.65 && Math.sin(this.elapsed * 37) * Math.sin(this.elapsed * 13) > 0.55
+          ? 0.45
+          : 0.9 + Math.sin(this.elapsed * 11) * 0.1;
+
       const range = CONFIG.FLASHLIGHT_RANGE;
       const spread = CONFIG.FLASHLIGHT_ANGLE;
       const coneGrad = ctx.createRadialGradient(x, y, 12, x, y, range);
-      coneGrad.addColorStop(0, "rgba(255, 240, 210, 0.24)");
-      coneGrad.addColorStop(0.65, "rgba(216, 180, 140, 0.09)");
+      coneGrad.addColorStop(0, `rgba(255, 240, 210, ${0.24 * flicker})`);
+      coneGrad.addColorStop(0.65, `rgba(216, 180, 140, ${0.09 * flicker})`);
       coneGrad.addColorStop(1, "rgba(216, 180, 140, 0)");
 
       ctx.fillStyle = coneGrad;
