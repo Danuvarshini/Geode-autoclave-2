@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
+import { Environment } from "./environment.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -7,6 +8,7 @@ export class Game {
     this.ctx = canvas.getContext("2d");
     this.ui = ui;
     this.input = new InputManager(canvas);
+    this.environment = new Environment();
 
     this.state = "menu"; // "menu" | "playing" | "paused"
     this.width = 0;
@@ -59,11 +61,12 @@ export class Game {
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.environment.build(this.width, this.height);
   }
 
   resetPlayer() {
     this.player.x = this.width * 0.5;
-    this.player.y = this.height * 0.65;
+    this.player.y = this.height * 0.7;
     this.player.angle = -Math.PI / 2;
     this.player.flashlightOn = true;
     this.pressure = 1.2;
@@ -109,6 +112,7 @@ export class Game {
     if (this.state === "paused") return;
 
     this.elapsed += dt;
+    this.environment.update(dt);
 
     // Gentle ambient pressure oscillation
     this.pressure = 1.2 + Math.sin(this.elapsed * 0.7) * 0.18 + Math.sin(this.elapsed * 2.1) * 0.04;
@@ -140,10 +144,8 @@ export class Game {
     this.player.x += moveX * speed * dt;
     this.player.y += moveY * speed * dt;
 
-    // Clamp to chamber bounds
-    const pad = CONFIG.CHAMBER_PADDING + CONFIG.PLAYER_RADIUS;
-    this.player.x = Math.max(pad, Math.min(this.width - pad, this.player.x));
-    this.player.y = Math.max(pad, Math.min(this.height - pad, this.player.y));
+    // Resolve collisions against rocky cave walls and crystal pillars
+    this.environment.resolvePlayerCollisions(this.player, CONFIG.PLAYER_RADIUS);
 
     // Aim toward mouse
     this.player.angle = Math.atan2(
@@ -154,44 +156,23 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
-    const { width, height } = this;
-    const pad = CONFIG.CHAMBER_PADDING;
 
-    // Void background
-    ctx.fillStyle = CONFIG.COLORS.void;
-    ctx.fillRect(0, 0, width, height);
-
-    // Chamber floor
-    ctx.fillStyle = CONFIG.COLORS.floor;
-    ctx.fillRect(pad, pad, width - pad * 2, height - pad * 2);
-
-    // Floor grid
-    ctx.strokeStyle = CONFIG.COLORS.grid;
-    ctx.lineWidth = 1;
-    const step = 48;
-    ctx.beginPath();
-    for (let x = pad; x <= width - pad; x += step) {
-      ctx.moveTo(x, pad);
-      ctx.lineTo(x, height - pad);
-    }
-    for (let y = pad; y <= height - pad; y += step) {
-      ctx.moveTo(pad, y);
-      ctx.lineTo(width - pad, y);
-    }
-    ctx.stroke();
-
-    // Chamber walls
-    ctx.strokeStyle = CONFIG.COLORS.wallEdge;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+    // Geode cave floor, rocky walls, and crystal glow halos
+    this.environment.renderFloor(ctx, this.elapsed);
 
     // Central Geode Autoclave core (ambient focal point)
-    this.renderAutoclaveCore(ctx, width * 0.5, height * 0.42);
+    this.renderAutoclaveCore(ctx, this.width * 0.5, this.height * 0.46);
+
+    // Faceted glowing purple quartz crystals & interior pillars
+    this.environment.renderCrystals(ctx, this.elapsed);
 
     // Player marker
     this.renderPlayer(ctx);
 
-    // Subtle flashlight / darkness layer during gameplay
+    // Floating crystalline dust motes
+    this.environment.renderMotes(ctx, this.elapsed);
+
+    // Atmospheric lighting & flashlight cone
     if (this.state === "playing" || this.state === "paused") {
       this.renderLighting(ctx);
     }
@@ -275,12 +256,26 @@ export class Game {
     const { x, y, angle, flashlightOn } = this.player;
     ctx.save();
 
+    // Soft atmospheric cave gloom around the perimeter
+    const gloom = ctx.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.46,
+      Math.min(this.width, this.height) * 0.22,
+      this.width * 0.5,
+      this.height * 0.5,
+      Math.max(this.width, this.height) * 0.65
+    );
+    gloom.addColorStop(0, "rgba(18, 10, 32, 0.05)");
+    gloom.addColorStop(1, "rgba(3, 2, 6, 0.58)");
+    ctx.fillStyle = gloom;
+    ctx.fillRect(0, 0, this.width, this.height);
+
     if (flashlightOn) {
       const range = CONFIG.FLASHLIGHT_RANGE;
       const spread = CONFIG.FLASHLIGHT_ANGLE;
       const coneGrad = ctx.createRadialGradient(x, y, 12, x, y, range);
-      coneGrad.addColorStop(0, "rgba(255, 240, 210, 0.22)");
-      coneGrad.addColorStop(0.65, "rgba(216, 180, 140, 0.08)");
+      coneGrad.addColorStop(0, "rgba(255, 240, 210, 0.24)");
+      coneGrad.addColorStop(0.65, "rgba(216, 180, 140, 0.09)");
       coneGrad.addColorStop(1, "rgba(216, 180, 140, 0)");
 
       ctx.fillStyle = coneGrad;
